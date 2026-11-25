@@ -25,6 +25,7 @@
 | 컬럼명 | 데이터 타입 | 제약 조건 | Nullable | 설명 |
 | --- | --- | --- | --- | --- |
 | `id` | UUID | PK | NOT NULL | 사용자 고유 식별자 |
+| `firebase_uid` | VARCHAR(128) | UNIQUE | NULL | Firebase 인증 고유 UID |
 | `email` | VARCHAR(255) | UNIQUE | NOT NULL | 사용자 이메일 계정 |
 | `nickname` | VARCHAR(50) | - | NOT NULL | 사용자 닉네임 |
 | `profile_image_url` | TEXT | - | NULL | 프로필 이미지 URL |
@@ -84,9 +85,9 @@
 | --- | --- | --- | --- | --- |
 | `id` | UUID | PK | NOT NULL | 프로파일 고유 식별자 |
 | `user_id` | UUID | FK (`users.id`), UNIQUE | NOT NULL | 사용자 식별자 (1:1 관계) |
-| `profile_data` | JSONB | - | NOT NULL | 정규화된 최종 취향 점수 및 선호 태그 |
+| `profile_data` | JSONB | - | NOT NULL | 취향 퀴즈 응답 원본 및 선택 태그 (JSONB) |
 | `embedding` | VECTOR(1536) | - | NULL | pgvector 유사도 검색용 취향 벡터 |
-| `model_name` | VARCHAR(100) | - | NOT NULL | 분석 및 임베딩 AI 모델명/버전 |
+| `model_name` | VARCHAR(100) | - | NOT NULL | 분석 모델 또는 규칙 버전 (MVP: `rule-based-v1`) |
 | `version` | INTEGER | DEFAULT 1 | NOT NULL | 프로파일 갱신 버전 |
 | `updated_at` | TIMESTAMPTZ | - | NOT NULL | 최근 프로파일 갱신 일시 |
 
@@ -164,6 +165,7 @@
 | `trip_id` | UUID | FK (`trips.id`) | NOT NULL | 대상 여행 식별자 |
 | `requested_by` | UUID | FK (`users.id`) | NOT NULL | 생성 요청 사용자 식별자 |
 | `status` | VARCHAR(20) | - | NOT NULL | 작업 상태 (PENDING, RUNNING, COMPLETED, FAILED) |
+| `progress_percent` | INTEGER | DEFAULT 0 | NOT NULL | 작업 진행률 (0~100) |
 | `input_data` | JSONB | - | NOT NULL | AI 입력 데이터 스냅샷 |
 | `result_data` | JSONB | - | NULL | AI 모델 응답 결과 원본 |
 | `error_message` | TEXT | - | NULL | 오류 내용 |
