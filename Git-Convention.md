@@ -72,17 +72,16 @@ git switch -c feature/179
 
 모든 작업은 이슈 생성 → 브랜치 작업 → Pull Request(PR) 생성 순서로 진행합니다.
 
-```
-[1. Issue 생성 및 작업 정의]
-          │
-          ▼
-[2. Branch 생성 및 로컬 작업/커밋]  (feature/<issue_number>)
-          │
-          ▼
-[3. 원격 Push 및 PR 올리기]
-          │
-          ▼
-[4. 코드 리뷰 및 Merge]
+```mermaid
+graph TB
+  issue["1. Issue 생성 및 작업 정의"]
+  branch["2. Branch 생성 및 로컬 작업/커밋"]
+  pr["3. 원격 Push 및 PR 올리기"]
+  merge["4. 코드 리뷰 및 Merge"]
+
+  issue --> branch
+  branch --> pr
+  pr --> merge
 ```
 
 ### 단계별 진행 절차
