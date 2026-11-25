@@ -54,8 +54,8 @@
 |  | `GET` | `/users/me` | 내 프로필 정보 조회 | 구현 완료 (`main`) |
 |  | `PATCH` | `/users/me` | 내 프로필 정보 수정 | 구현 완료 (`main`) |
 |  | `GET` | `/users/search` | 초대 대상 사용자 검색 | 구현 완료 (`main`) |
-| **취향 프로파일** | `GET` | `/users/me/preference-profile` | 내 최종 취향 프로파일 조회 | 미구현 |
-|  | `PUT` | `/users/me/preference-profile` | 퀴즈 완료 시 취향 프로파일 갱신 (UPSERT) | 미구현 |
+| **취향 프로파일** | `GET` | `/users/me/preference-profile` | 내 최종 취향 프로파일 조회 | PR 대기 (`PR #44`) |
+|  | `PUT` | `/users/me/preference-profile` | 퀴즈 완료 시 취향 프로파일 갱신 (UPSERT) | PR 대기 (`PR #44`) |
 | **여행/멤버** | `POST` | `/trips` | 새 여행 프로젝트 생성 | 구현 완료 (`main`) |
 |  | `GET` | `/trips` | 참여 중인 여행 목록 조회 | 구현 완료 (`main`) |
 |  | `GET` | `/trips/{tripId}` | 여행 상세 및 멤버 목록 조회 | 미구현 |
@@ -188,8 +188,9 @@
 ### 3.2 취향 분석 프로파일 (Preferences)
 
 > - 취향 퀴즈는 **9개 문항 × 4지선다(복수 선택 가능)** 이미지 선택 퀴즈이며, 문항·이미지·라벨은 클라이언트 정적 에셋으로 관리합니다.
-> - 사용자가 퀴즈를 완료하면 문항별 선택 옵션 키 배열을 서버로 전달하여 단일 레코드(`user_preference_profiles`)로 UPSERT합니다.
-> - **MVP 단순화 정책**: 별도 AI 분석 없이 선택 응답 원본(`answers`)과 규칙 기반 태그(`selected_tags`)를 `profile_data`(JSONB)에 저장하며, `embedding`은 `NULL`(`has_embedding: false`)을 허용합니다.
+> - 사용자가 퀴즈를 완료하면 문항별 선택 옵션 키 배열을 서버로 전달하여 단일 레코드(`user_preference_profiles`)로 UPSERT합니다. (현재 `PR #44` 리뷰/머지 대기 중)
+> - **MVP 단순화 정책**: 별도 AI 분석 없이 선택 응답 원본(`answers`)과 규칙 기반 태그(`selected_tags`)를 `profile_data`(JSONB)에 저장합니다. 벡터 임베딩(`embedding`)은 MVP 범위에서 제외되어 저장·응답하지 않습니다.
+> - **유연한 키 검증 정책**: 프론트엔드 에셋 확정 전 단계를 고려해 `question_key`와 `selected_option_keys`는 고정 enum 화이트리스트로 제한하지 않고 문자열 키로 수용합니다. 대신 공백/길이 제한, 요청 내 `question_key` 중복 금지, 동일 문항 내 중복 옵션 제거(순서 유지), 문항 건너뛰기(`[]`) 허용, 전체 최소 1개 이상 선택 필수, `quiz_version` 생략 시 `"v1.0"` 기본값 적용 규칙으로 검증합니다.
 
 #### 퀴즈 문항 및 선택지 기준표 (`quiz_version: "v1.0"`)
 
@@ -207,7 +208,7 @@
 | 8 | `Q_FREE_TIME` | 여행 중 자유 시간이 생기면 무엇을 하고 싶나요? | `SHOPPING` (쇼핑), `PERFORMANCE` (공연 관람), `WATER_PLAY` (물놀이), `ALLEY_WALK` (골목 산책) |
 | 9 | `Q_RELAXATION` | 여행 중 몸과 마음을 어떻게 쉬게 하고 싶나요? | `MEDITATION_YOGA` (명상·요가), `HOT_SPRING_SPA` (온천·스파), `ANIMAL_INTERACTION` (동물 교감), `THEME_PARK` (테마파크) |
 
-#### `GET /users/me/preference-profile` *(미구현)*
+#### `GET /users/me/preference-profile`
 
 - **설명**: 현재 사용자의 저장된 취향 프로파일을 조회합니다. 등록된 프로파일이 없으면 `404 Not Found`를 반환합니다.
 - **Response (`200 OK`)**:
@@ -246,7 +247,6 @@
         "HOT_SPRING_SPA"
       ]
     },
-    "has_embedding": false,
     "model_name": "rule-based-v1",
     "version": 1,
     "updated_at": "2026-11-11T17:20:00Z"
@@ -254,10 +254,10 @@
 }
 ```
 
-#### `PUT /users/me/preference-profile` *(미구현)*
+#### `PUT /users/me/preference-profile`
 
-- **설명**: 9문항 복수 선택 퀴즈 응답을 전달받아 단일 레코드로 저장/갱신합니다 (UPSERT). 최초 생성 시 `version`은 `1`이며, 재제출 시 기존 프로파일을 덮어쓰고 `version`이 `+1` 증가합니다.
-  - *확인 필요*: 중복 옵션 제거 정책 및 문항별 최소 선택(건너뛰기 허용 여부) 규칙은 프론트엔드와 최종 합의 후 검증 로직에 반영합니다.
+- **설명**: 복수 선택 퀴즈 응답을 전달받아 단일 레코드로 저장/갱신합니다 (UPSERT). 최초 생성 시 `version`은 `1`이며, 재제출 시 기존 프로파일을 덮어쓰고 `version`이 `+1` 증가합니다.
+  - `quiz_version` 생략 시 `"v1.0"`으로 저장되며, 문항별 `selected_option_keys`는 빈 배열(`[]`)을 허용하되 전체 문항 합계 최소 1개 이상의 선택지가 있어야 합니다.
 - **Request Body**:
 
 ```json
@@ -313,7 +313,6 @@
         "HOT_SPRING_SPA"
       ]
     },
-    "has_embedding": false,
     "model_name": "rule-based-v1",
     "version": 2,
     "updated_at": "2026-11-11T17:25:00Z"

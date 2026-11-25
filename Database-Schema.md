@@ -8,7 +8,7 @@
 | 여행 | `trips` | 그룹 여행 기본 메타데이터 | 목적지, 기간, 예산, 상태 |
 | 여행 | `trip_members` | 여행 확정 참여자 및 권한 | N:M 매핑, OWNER 1명 유지 |
 | 여행 | `trip_invitations` | 닉네임/이메일 기반 1:1 여행 초대 | PENDING, ACCEPTED 등 상태 추적 |
-| 취향 | `user_preference_profiles` | 사용자별 최종 취향 점수 및 임베딩 | `users`와 1:1 UNIQUE, pgvector |
+| 취향 | `user_preference_profiles` | 사용자별 최종 취향 프로파일 | `users`와 1:1 UNIQUE, JSONB |
 | 스냅샷 | `trip_member_snapshots` | 일정 생성 시점 참여자 취향 Freeze 보존 | 일정 생성 근거 불변성 유지 |
 | 장소 | `places` | 여행지 POI 마스터 및 좌표 정보 | 외부 지도 Place ID 연동 |
 | 일정 | `itineraries` | 일정 버전 관리 및 활성 상태 | 여행당 ACTIVE 1개 유지 |
@@ -86,10 +86,11 @@
 | `id` | UUID | PK | NOT NULL | 프로파일 고유 식별자 |
 | `user_id` | UUID | FK (`users.id`), UNIQUE | NOT NULL | 사용자 식별자 (1:1 관계) |
 | `profile_data` | JSONB | - | NOT NULL | 취향 퀴즈 응답 원본 및 선택 태그 (JSONB) |
-| `embedding` | VECTOR(1536) | - | NULL | pgvector 유사도 검색용 취향 벡터 |
 | `model_name` | VARCHAR(100) | - | NOT NULL | 분석 모델 또는 규칙 버전 (MVP: `rule-based-v1`) |
 | `version` | INTEGER | DEFAULT 1 | NOT NULL | 프로파일 갱신 버전 |
 | `updated_at` | TIMESTAMPTZ | - | NOT NULL | 최근 프로파일 갱신 일시 |
+
+- 참고: `embedding` (`VECTOR(1536)`) 컬럼은 MVP 범위에서 제외했으며, 추후 벡터 유사도 검색 도입 시 확장할 예정입니다.
 
 ### 6) `trip_member_snapshots` (여행별 참여자 취향 Snapshot)
 
